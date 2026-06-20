@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoxChain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --orange: #FF4D00;
+    --magenta: #FF0080;
+    --cyan: #00F0FF;
+    --bg: #080808;
+    --text: #F0EDE8;
+    --muted: rgba(240,237,232,0.45);
+  }
+
+  html { scroll-behavior: auto; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+  }
+
+  #bg-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  #scroll-container {
+    position: relative;
+    height: 900vh;
+    z-index: 1;
+  }
+
+  #sticky-view {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: hidden;
+    pointer-events: none;
+    transform-style: preserve-3d;
+    perspective: 1400px;
+  }
+
+  .panel {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 0 8vw;
+    opacity: 0;
+    pointer-events: none;
+    will-change: opacity, transform;
+    transform: translateZ(0);
+  }
+
+  .panel.active { pointer-events: auto; }
+
+  /* ── PANEL 1: HERO ── */
+  #panel-hero { justify-content: center; text-align: center; }
+
+  .hero-eyebrow {
+    font-size: clamp(10px, 1.2vw, 13px);
+    font-weight: 500;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(80px, 18vw, 220px);
+    line-height: 0.88;
+    letter-spacing: 0.02em;
+    background: linear-gradient(135deg, var(--orange) 0%, var(--magenta) 50%, var(--cyan) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 18px rgba(255,77,0,0.18)) drop-shadow(0 0 36px rgba(255,0,128,0.1));
+  }
+
+  .hero-tagline {
+    font-size: clamp(13px, 1.5vw, 17px);
+    font-weight: 300;
+    color: var(--muted);
+    margin-top: 2rem;
+    letter-spacing: 0.06em;
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 2.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .scroll-hint-line {
+    width: 1px;
+    height: 48px;
+    background: linear-gradient(to bottom, var(--orange), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 0.3; transform: scaleY(1); }
+    50% { opacity: 1; transform: scaleY(0.6); }
+  }
+
+  /* ── PANEL 2: CONCEPT ── */
+  #panel-concept { padding: 0 8vw; }
+  .concept-inner { max-width: 560px; }
+
+  .panel-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 2rem;
+  }
+
+  .concept-headline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 7vw, 96px);
+    line-height: 0.92;
+    color: var(--text);
+    margin-bottom: 2rem;
+  }
+
+  .concept-headline em {
+    font-style: normal;
+    background: linear-gradient(90deg, var(--orange), var(--magenta));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .concept-body {
+    font-size: clamp(14px, 1.4vw, 17px);
+    font-weight: 300;
+    line-height: 1.75;
+    color: var(--muted);
+    max-width: 440px;
+  }
+
+  /* ── PANEL 3: CHAIN FLOW ── */
+  #panel-chain { align-items: flex-end; padding-bottom: 8vh; justify-content: flex-end; padding-right: 8vw; }
+  .chain-inner { max-width: 480px; text-align: right; }
+
+  .chain-headline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 6vw, 80px);
+    line-height: 0.92;
+    color: var(--text);
+    margin-bottom: 2rem;
+  }
+
+  .chain-steps { display: flex; flex-direction: column; gap: 0; align-items: flex-end; }
+
+  .chain-step {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    width: 100%;
+    justify-content: flex-end;
+    opacity: 0;
+    transform: translateX(30px);
+  }
+
+  .chain-step-text { font-size: clamp(12px, 1.2vw, 15px); font-weight: 300; color: var(--muted); letter-spacing: 0.03em; }
+  .chain-step-num { font-family: 'Bebas Neue', sans-serif; font-size: 32px; line-height: 1; }
+  .s1 { color: var(--orange); }
+  .s2 { color: var(--magenta); }
+  .s3 { color: var(--cyan); }
+  .s4 { color: var(--orange); }
+
+  /* ── PANEL 4: CHANNELS ── */
+  #panel-channels { flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 8vw; }
+  .channels-header { margin-bottom: 3.5rem; }
+
+  .channels-headline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 6vw, 80px);
+    line-height: 0.92;
+    color: var(--text);
+    margin-bottom: 0.8rem;
+  }
+
+  .channels-headline em {
+    font-style: normal;
+    background: linear-gradient(90deg, var(--cyan), var(--magenta));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .channels-sub {
+    font-size: clamp(12px, 1.2vw, 14px);
+    font-weight: 300;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  .channels-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    width: 100%;
+    max-width: 860px;
+    background: rgba(255,255,255,0.05);
+  }
+
+  .channel-card {
+    background: var(--bg);
+    padding: 28px 24px;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  .channel-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent-color, var(--orange));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.35s ease;
+  }
+
+  .channel-card:hover::before { transform: scaleX(1); }
+
+  .channel-platform {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .channel-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(20px, 2.2vw, 28px);
+    color: var(--text);
+    margin-bottom: 8px;
+    line-height: 1;
+  }
+
+  .channel-desc {
+    font-size: 12px;
+    font-weight: 300;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .channel-status {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent-color, var(--orange));
+  }
+
+  .status-dot.pulse { animation: dotPulse 2s ease-in-out infinite; }
+
+  @keyframes dotPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
+
+  /* ── PANEL 5: ROADMAP ── */
+  #panel-roadmap { flex-direction: column; justify-content: center; align-items: center; padding: 0 8vw; }
+  .roadmap-label { color: var(--cyan); }
+
+  .roadmap-headline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(38px, 5.5vw, 72px);
+    line-height: 0.92;
+    color: var(--text);
+    text-align: center;
+    margin-bottom: 4rem;
+  }
+
+  .roadmap-headline em {
+    font-style: normal;
+    background: linear-gradient(90deg, var(--orange), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .roadmap-track {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    width: 100%;
+    max-width: 900px;
+    position: relative;
+  }
+
+  .roadmap-track::before {
+    content: '';
+    position: absolute;
+    top: 18px;
+    left: 0; right: 0;
+    height: 1px;
+    background: rgba(255,255,255,0.08);
+  }
+
+  .roadmap-phase {
+    flex: 1;
+    padding: 0 16px;
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  .phase-marker {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 1px solid;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 15px;
+    margin-bottom: 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .phase-marker.active-phase {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: #080808;
+    box-shadow: 0 0 20px rgba(255,77,0,0.4);
+  }
+
+  .phase-marker.active-phase::after {
+    content: '';
+    position: absolute;
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,77,0,0.25);
+    animation: ringPulse 2.5s ease-in-out infinite;
+  }
+
+  @keyframes ringPulse {
+    0%, 100% { transform: scale(1); opacity: 0.5; }
+    50% { transform: scale(1.2); opacity: 0; }
+  }
+
+  .phase-marker.future-phase { border-color: rgba(255,255,255,0.12); color: var(--muted); }
+  .phase-marker.done-phase { background: rgba(0,240,255,0.12); border-color: var(--cyan); color: var(--cyan); }
+
+  .phase-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(16px, 1.8vw, 22px);
+    color: var(--text);
+    margin-bottom: 8px;
+    line-height: 1;
+  }
+
+  .phase-desc {
+    font-size: 12px;
+    font-weight: 300;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+
+  .phase-tag {
+    display: inline-block;
+    margin-top: 12px;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--muted);
+    transition: box-shadow 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+  }
+
+  .phase-tag.now { border-color: var(--orange); color: var(--orange); }
+
+  /* ── PANEL 6: MANIFESTO ── */
+  #panel-manifesto { justify-content: center; text-align: center; flex-direction: column; gap: 0; }
+
+  .manifesto-headline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(36px, 5.5vw, 72px);
+    line-height: 1.0;
+    color: var(--text);
+    max-width: 760px;
+    margin: 0 auto 2.5rem;
+  }
+
+  .manifesto-headline span {
+    background: linear-gradient(90deg, var(--magenta), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .manifesto-sub {
+    font-size: clamp(13px, 1.3vw, 16px);
+    font-weight: 300;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 460px;
+    margin: 0 auto 3rem;
+  }
+
+  .cta-row { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+  .btn-primary {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 14px 36px;
+    background: transparent;
+    border: 1px solid var(--orange);
+    color: var(--orange);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    transition: background 0.25s ease, color 0.25s ease, box-shadow 0.3s ease, transform 0.3s cubic-bezier(0.34,1.4,0.64,1);
+  }
+  .btn-primary:hover {
+    background: var(--orange);
+    color: #080808;
+    box-shadow: 0 0 24px rgba(255,77,0,0.5), 0 0 48px rgba(255,77,0,0.2);
+    transform: scale(1.04) translateY(-1px);
+  }
+
+  .btn-secondary {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 14px 36px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.15);
+    color: var(--muted);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    transition: border-color 0.25s ease, color 0.25s ease, box-shadow 0.3s ease, transform 0.3s cubic-bezier(0.34,1.4,0.64,1);
+  }
+  .btn-secondary:hover {
+    border-color: rgba(255,255,255,0.5);
+    color: var(--text);
+    box-shadow: 0 0 16px rgba(240,237,232,0.08);
+    transform: scale(1.04) translateY(-1px);
+  }
+
+  /* ── PANEL 7: MEMBER BENEFITS ── */
+  #panel-benefits { flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 8vw; }
+
+  .benefits-headline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 6vw, 80px);
+    line-height: 0.92;
+    color: var(--text);
+    margin-bottom: 0.6rem;
+  }
+
+  .benefits-headline em {
+    font-style: normal;
+    background: linear-gradient(90deg, var(--magenta), var(--orange));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .benefits-sub {
+    font-size: clamp(13px, 1.3vw, 15px);
+    font-weight: 300;
+    color: var(--muted);
+    margin-bottom: 3rem;
+    max-width: 480px;
+    line-height: 1.7;
+  }
+
+  .benefits-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    max-width: 720px;
+    width: 100%;
+    background: rgba(255,255,255,0.06);
+  }
+
+  .benefit-item {
+    background: var(--bg);
+    padding: 28px 26px;
+    opacity: 0;
+    transform: translateX(-16px);
+    transition: background 0.3s ease, transform 0.35s cubic-bezier(0.34,1.4,0.64,1), box-shadow 0.35s ease;
+  }
+
+  .benefit-item:hover {
+    transform: scale(1.04) translateY(-2px);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 6px 28px rgba(0,0,0,0.4), 0 0 18px rgba(255,0,128,0.08);
+    background: rgba(255,255,255,0.04) !important;
+    z-index: 2;
+  }
+
+  .benefit-icon {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    line-height: 1;
+    margin-bottom: 12px;
+    transition: text-shadow 0.3s ease, filter 0.3s ease;
+  }
+
+  .benefit-icon:hover { text-shadow: 0 0 20px currentColor; filter: brightness(1.4); }
+
+  .benefit-title {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .benefit-desc {
+    font-size: 12px;
+    font-weight: 300;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+
+  /* ── PANEL 8: ROLES ── */
+  #panel-roles { flex-direction: column; justify-content: center; align-items: flex-end; padding: 0 8vw; text-align: right; }
+  .roles-label { color: var(--magenta); }
+
+  .roles-headline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(40px, 6vw, 80px);
+    line-height: 0.92;
+    color: var(--text);
+    margin-bottom: 2.5rem;
+    max-width: 520px;
+  }
+
+  .roles-headline em {
+    font-style: normal;
+    background: linear-gradient(90deg, var(--magenta), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .roles-list { display: flex; flex-direction: column; gap: 0; max-width: 480px; }
+
+  .role-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 20px;
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    opacity: 0;
+    transform: translateX(24px);
+    transition: transform 0.3s cubic-bezier(0.34,1.4,0.64,1), border-color 0.3s ease;
+  }
+
+  .role-row:hover {
+    transform: translateX(-6px) !important;
+    border-bottom-color: rgba(255,255,255,0.15);
+  }
+
+  .role-row:hover .role-name { text-shadow: 0 0 20px rgba(240,237,232,0.3); color: var(--text); }
+  .role-row:hover .tag-open { box-shadow: 0 0 12px rgba(0,240,255,0.35); }
+  .role-row:hover .tag-soon { border-color: rgba(255,255,255,0.35); color: rgba(240,237,232,0.7); }
+
+  .role-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(18px, 2.2vw, 26px);
+    color: var(--text);
+    letter-spacing: 0.04em;
+    transition: text-shadow 0.3s ease, color 0.25s ease;
+  }
+
+  .role-tag {
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border: 1px solid;
+    white-space: nowrap;
+    transition: box-shadow 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+  }
+
+  .tag-open { border-color: var(--cyan); color: var(--cyan); }
+  .tag-soon { border-color: rgba(255,255,255,0.2); color: var(--muted); }
+
+  /* ── PANEL 9: APPLICATION ── */
+  #panel-apply { justify-content: center; text-align: center; flex-direction: column; align-items: center; padding: 0 8vw; }
+
+  .apply-eyebrow {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--magenta);
+    margin-bottom: 1.5rem;
+  }
+
+  .apply-headline {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(44px, 8vw, 108px);
+    line-height: 0.88;
+    background: linear-gradient(135deg, var(--magenta) 0%, var(--orange) 50%, var(--cyan) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 1.5rem;
+    filter: drop-shadow(0 0 14px rgba(255,0,128,0.15)) drop-shadow(0 0 28px rgba(0,240,255,0.08));
+  }
+
+  .apply-sub {
+    font-size: clamp(13px, 1.3vw, 16px);
+    font-weight: 300;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 420px;
+    margin: 0 auto 3.5rem;
+  }
+
+  .apply-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: 100%;
+    max-width: 420px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 36px 32px;
+    opacity: 0;
+    transform: translateY(24px);
+    transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.35s cubic-bezier(0.34,1.4,0.64,1), opacity 0.6s ease;
+  }
+
+  .apply-form:hover {
+    border-color: rgba(255,0,128,0.3);
+    box-shadow: 0 0 40px rgba(255,0,128,0.08), 0 0 80px rgba(0,240,255,0.04);
+    transform: scale(1.015) translateY(-2px);
+  }
+
+  .apply-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 20px;
+  }
+
+  .apply-field label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .apply-field input,
+  .apply-field select {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 300;
+    padding: 10px 0;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+    width: 100%;
+  }
+
+  .apply-field input:focus,
+  .apply-field select:focus {
+    border-bottom-color: var(--magenta);
+    text-shadow: 0 0 8px rgba(255,0,128,0.3);
+  }
+
+  .apply-field select option { background: #111; }
+
+  .btn-apply {
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    padding: 16px 32px;
+    background: transparent;
+    border: 1px solid var(--magenta);
+    color: var(--magenta);
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.25s ease, color 0.25s ease, box-shadow 0.3s ease, transform 0.3s cubic-bezier(0.34,1.4,0.64,1);
+  }
+
+  .btn-apply:hover {
+    background: var(--magenta);
+    color: #080808;
+    box-shadow: 0 0 28px rgba(255,0,128,0.55), 0 0 56px rgba(255,0,128,0.2);
+    transform: scale(1.03) translateY(-1px);
+  }
+
+  .apply-note {
+    margin-top: 12px;
+    font-size: 10px;
+    font-weight: 300;
+    color: rgba(240,237,232,0.25);
+    letter-spacing: 0.05em;
+    text-align: center;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 1.8rem 8vw;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 0.1em;
+    background: linear-gradient(90deg, var(--orange), var(--magenta));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-decoration: none;
+    transition: filter 0.3s ease;
+  }
+
+  .nav-logo:hover {
+    filter: brightness(1.2);
+    text-shadow: 0 0 24px rgba(255,77,0,0.6), 0 0 48px rgba(255,0,128,0.3);
+  }
+
+  .nav-right { display: flex; align-items: center; gap: 2rem; }
+
+  .nav-link {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.2s, text-shadow 0.3s ease;
+    cursor: pointer;
+  }
+  .nav-link:hover { color: var(--text); text-shadow: 0 0 14px rgba(240,237,232,0.4); }
+
+  /* ── PROGRESS BAR ── */
+  #progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    width: 0%;
+    height: 2px;
+    background: linear-gradient(90deg, var(--orange), var(--magenta), var(--cyan));
+    z-index: 200;
+    box-shadow: 0 0 8px rgba(255,77,0,0.4), 0 0 16px rgba(255,0,128,0.2);
+    transition: width 0.1s linear;
+  }
+
+  /* ── CURSOR ── */
+  #cursor {
+    position: fixed;
+    width: 8px; height: 8px;
+    background: var(--cyan);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 300;
+    transform: translate(-50%, -50%);
+    mix-blend-mode: screen;
+  }
+
+  #cursor-ring {
+    position: fixed;
+    width: 36px; height: 36px;
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 299;
+    transform: translate(-50%, -50%);
+    transition: width 0.2s, height 0.2s, border-color 0.2s;
+    mix-blend-mode: screen;
+  }
+
+  #cursor-ring.burst {
+    width: 72px !important;
+    height: 72px !important;
+    border-color: rgba(255, 77, 0, 0.95) !important;
+    background: rgba(255, 77, 0, 0.12);
+    box-shadow: 0 0 40px rgba(255, 77, 0, 0.6), 0 0 80px rgba(255, 0, 128, 0.3);
+    transition: all 0.08s ease-out;
+  }
+
+  /* ── CURSOR AURA (GPU-only, no layout thrash) ── */
+  #cursor-aura {
+    position: fixed;
+    width: 520px;
+    height: 520px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+    background: radial-gradient(circle, rgba(255,77,0,0.04) 0%, rgba(255,0,128,0.015) 40%, transparent 70%);
+    transform: translate(calc(var(--aura-x, -999px) - 50%), calc(var(--aura-y, -999px) - 50%));
+    mix-blend-mode: screen;
+    will-change: transform;
+  }
+
+  /* ═══════════════════════════════════════════
+     CURSOR PROXIMITY REACTIONS (from v1)
+     ═══════════════════════════════════════════ */
+  .cursor-near {
+    transition: filter 0.35s ease, transform 0.35s ease, text-shadow 0.35s ease, box-shadow 0.35s ease !important;
+  }
+
+  .cursor-near.hero-title {
+    filter: brightness(1.22) drop-shadow(0 0 28px rgba(255,77,0,0.4));
+    transform: scale(1.015);
+  }
+
+  .cursor-near.concept-headline,
+  .cursor-near.chain-headline,
+  .cursor-near.channels-headline,
+  .cursor-near.roadmap-headline,
+  .cursor-near.manifesto-headline,
+  .cursor-near.benefits-headline,
+  .cursor-near.roles-headline {
+    filter: brightness(1.18);
+    text-shadow: 0 0 40px rgba(255,255,255,0.22);
+    transform: scale(1.02);
+  }
+
+  .cursor-near.apply-headline {
+    filter: brightness(1.25) drop-shadow(0 0 36px rgba(255,0,128,0.45));
+    transform: scale(1.015);
+  }
+
+  .cursor-near.btn-primary {
+    transform: scale(1.04) translateY(-1px);
+    border-color: rgba(255,77,0,0.7);
+    box-shadow: 0 0 24px rgba(255,77,0,0.4), 0 0 48px rgba(255,77,0,0.15);
+    background: rgba(255,77,0,0.08);
+  }
+
+  .cursor-near.btn-secondary {
+    transform: scale(1.04) translateY(-1px);
+    border-color: rgba(255,255,255,0.4);
+    color: rgba(240,237,232,0.9);
+    box-shadow: 0 0 16px rgba(240,237,232,0.12);
+  }
+
+  .cursor-near.btn-apply {
+    transform: scale(1.03) translateY(-1px);
+    border-color: rgba(255,0,128,0.7);
+    box-shadow: 0 0 28px rgba(255,0,128,0.45), 0 0 56px rgba(255,0,128,0.18);
+    background: rgba(255,0,128,0.08);
+  }
+
+  .cursor-near.channel-card {
+    filter: brightness(1.12);
+    box-shadow: 0 0 0 1px var(--accent-color, var(--orange)), 0 8px 32px rgba(0,0,0,0.5), 0 0 24px rgba(255,77,0,0.15);
+    background: rgba(255,255,255,0.04) !important;
+  }
+
+  .cursor-near.benefit-item {
+    filter: brightness(1.12);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 6px 28px rgba(0,0,0,0.4), 0 0 18px rgba(255,0,128,0.1);
+    background: rgba(255,255,255,0.04) !important;
+  }
+
+  .cursor-near.role-row {
+    filter: brightness(1.1);
+    border-bottom-color: rgba(255,255,255,0.14) !important;
+  }
+
+  .cursor-near.role-row .role-name { text-shadow: 0 0 20px rgba(240,237,232,0.35); }
+
+  .cursor-near.chain-step {
+    filter: brightness(1.1);
+    border-bottom-color: rgba(255,255,255,0.14) !important;
+  }
+
+  .cursor-near.chain-step .chain-step-num {
+    text-shadow: 0 0 22px currentColor;
+    filter: brightness(1.5);
+  }
+
+  .cursor-near.chain-step .chain-step-text { color: rgba(240,237,232,0.8); }
+
+  .cursor-near.roadmap-phase { filter: brightness(1.1); }
+  .cursor-near.roadmap-phase .phase-marker {
+    box-shadow: 0 0 24px rgba(255,77,0,0.45);
+    filter: brightness(1.3);
+  }
+
+  .cursor-near.apply-form {
+    border-color: rgba(255,0,128,0.35);
+    box-shadow: 0 0 50px rgba(255,0,128,0.12), 0 0 100px rgba(0,240,255,0.06);
+  }
+
+  /* ── Chain step hover ── */
+  .chain-step {
+    transition: transform 0.3s cubic-bezier(0.34,1.4,0.64,1), border-bottom-color 0.3s ease, opacity 0.5s ease;
+  }
+
+  .chain-step:hover {
+    transform: translateX(-8px) !important;
+    border-bottom-color: rgba(255,255,255,0.14);
+  }
+
+  .chain-step:hover .chain-step-num { text-shadow: 0 0 18px currentColor; filter: brightness(1.35); }
+  .chain-step:hover .chain-step-text { color: rgba(240,237,232,0.7); }
+
+  /* ── Channel card hover ── */
+  .channel-card {
+    transition: background 0.3s ease, transform 0.35s cubic-bezier(0.34,1.4,0.64,1), box-shadow 0.35s ease;
+  }
+
+  .channel-card:hover {
+    transform: scale(1.045) translateY(-3px);
+    box-shadow: 0 0 0 1px var(--accent-color, var(--orange)), 0 8px 32px rgba(0,0,0,0.5), 0 0 24px rgba(255,77,0,0.12);
+    background: rgba(255,255,255,0.04) !important;
+    z-index: 2;
+  }
+
+  /* ── Roadmap phase hover ── */
+  .roadmap-phase {
+    transition: transform 0.35s cubic-bezier(0.34,1.4,0.64,1);
+  }
+
+  .roadmap-phase:hover { transform: translateY(-5px) scale(1.03) !important; }
+  .roadmap-phase:hover .phase-title { text-shadow: 0 0 18px rgba(255,255,255,0.25); }
+  .roadmap-phase:hover .phase-marker { box-shadow: 0 0 22px rgba(255,77,0,0.35); filter: brightness(1.2); }
+  .roadmap-phase:hover .phase-tag { box-shadow: 0 0 10px rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.25); color: var(--text); }
+  .roadmap-phase:hover .phase-tag.now { box-shadow: 0 0 14px rgba(255,77,0,0.45); border-color: var(--orange); color: var(--orange); }
+
+  /* ── Heading hovers ── */
+  .hero-title:hover { filter: brightness(1.15); text-shadow: 0 0 40px rgba(255,77,0,0.5), 0 0 80px rgba(255,0,128,0.3); }
+
+  .concept-headline:hover, .chain-headline:hover, .channels-headline:hover,
+  .roadmap-headline:hover, .manifesto-headline:hover, .benefits-headline:hover, .roles-headline:hover {
+    filter: brightness(1.12);
+    text-shadow: 0 0 30px rgba(255,255,255,0.15);
+  }
+
+  .apply-headline:hover { filter: brightness(1.18); text-shadow: 0 0 50px rgba(255,0,128,0.4), 0 0 90px rgba(0,240,255,0.2); }
+
+  .concept-body:hover, .manifesto-sub:hover, .benefits-sub:hover, .apply-sub:hover,
+  .phase-desc:hover, .channel-desc:hover, .benefit-desc:hover {
+    color: rgba(240,237,232,0.75);
+    text-shadow: 0 0 12px rgba(240,237,232,0.1);
+  }
+
+  .panel-label:hover { text-shadow: 0 0 16px currentColor; filter: brightness(1.3); }
+
+  .scroll-hint:hover .scroll-hint-line {
+    background: linear-gradient(to bottom, var(--cyan), transparent);
+    box-shadow: 0 0 10px rgba(0,240,255,0.5);
+  }
+
+  /* Shared transition baseline for text elements */
+  .hero-title, .hero-tagline, .hero-eyebrow, .concept-headline, .concept-body,
+  .chain-headline, .channels-headline, .channels-sub, .roadmap-headline,
+  .manifesto-headline, .manifesto-sub, .benefits-headline, .benefits-sub,
+  .roles-headline, .apply-headline, .apply-eyebrow, .apply-sub, .panel-label,
+  .phase-title, .phase-desc, .channel-name, .channel-desc, .channel-platform,
+  .benefit-title, .benefit-desc, .nav-logo, .nav-link, .apply-note {
+    transition: text-shadow 0.35s ease, filter 0.35s ease, transform 0.35s ease, color 0.25s ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-hint-line { animation: none; opacity: 0.5; }
+    #cursor, #cursor-ring, #cursor-aura { display: none; }
+    .channel-card, .benefit-item, .roadmap-phase, .role-row, .chain-step,
+    .btn-primary, .btn-secondary, .btn-apply, .apply-form { transition: none; }
+    .cursor-near { transition: none !important; }
+  }
+
+  @media (max-width: 700px) {
+    .panel { padding: 0 6vw; }
+    #panel-chain, #panel-roles { padding-right: 6vw; }
+    nav { padding: 1.2rem 6vw; }
+    #cursor, #cursor-ring, #cursor-aura { display: none; }
+    .channels-grid { grid-template-columns: 1fr 1fr; }
+    .benefits-grid { grid-template-columns: 1fr; }
+    .roadmap-track { flex-direction: column; gap: 28px; }
+    .roadmap-track::before { display: none; }
+    .apply-form { padding: 28px 20px; }
+    .nav-right .nav-link:not(:last-child) { display: none; }
+  }
+
+  @media (max-width: 480px) {
+    .channels-grid { grid-template-columns: 1fr; }
+  }
+</style>
+<base target="_blank">
+</head>
+<body>
+
+<div id="progress-bar"></div>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<div id="cursor-aura"></div>
+<canvas id="bg-canvas"></canvas>
+
+<nav>
+  <a class="nav-logo" href="#">VoxChain</a>
+  <div class="nav-right">
+    <span class="nav-link" onclick="scrollToPanel(3)">Channels</span>
+    <span class="nav-link" onclick="scrollToPanel(4)">Roadmap</span>
+    <span class="nav-link" onclick="scrollToPanel(6)">Join</span>
+    <a class="nav-link" href="https://youtube.com" target="_blank">YouTube ↗</a>
+  </div>
+</nav>
+
+<div id="scroll-container">
+  <div id="sticky-view">
+
+    <!-- Panel 1: Hero -->
+    <div class="panel" id="panel-hero">
+      <div>
+        <p class="hero-eyebrow">A self-sustaining content network</p>
+        <h1 class="hero-title">VOX<br>CHAIN</h1>
+        <p class="hero-tagline">Revenue flows. Content grows. The cycle never stops.</p>
+      </div>
+      <div class="scroll-hint">
+        <div class="scroll-hint-line"></div>
+        <span>Scroll</span>
+      </div>
+    </div>
+
+    <!-- Panel 2: Concept -->
+    <div class="panel" id="panel-concept">
+      <div class="concept-inner">
+        <p class="panel-label">The concept</p>
+        <h2 class="concept-headline">Every view<br>funds the<br><em>next one.</em></h2>
+        <p class="concept-body">VoxChain is a content network where revenue from each monetized channel is reinvested directly into creating the next. One channel earns. The next channel launches. The chain grows.</p>
+      </div>
+    </div>
+
+    <!-- Panel 3: Chain Flow -->
+    <div class="panel" id="panel-chain">
+      <div class="chain-inner">
+        <h2 class="chain-headline">How the<br>chain works</h2>
+        <div class="chain-steps">
+          <div class="chain-step"><div class="chain-step-text">Channel earns ad revenue</div><div class="chain-step-num s1">01</div></div>
+          <div class="chain-step"><div class="chain-step-text">Revenue funds new production</div><div class="chain-step-num s2">02</div></div>
+          <div class="chain-step"><div class="chain-step-text">New channel goes live</div><div class="chain-step-num s3">03</div></div>
+          <div class="chain-step"><div class="chain-step-text">Repeat. Forever.</div><div class="chain-step-num s4">∞</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel 4: Channels Showcase -->
+    <div class="panel" id="panel-channels">
+      <div class="channels-header">
+        <p class="panel-label">The network</p>
+        <h2 class="channels-headline">Channels<br>in the <em>chain.</em></h2>
+        <p class="channels-sub">Each one a link. Every view, a step forward.</p>
+      </div>
+      <div class="channels-grid">
+        <div class="channel-card" style="--accent-color: var(--orange)">
+          <div class="channel-platform" style="color: var(--orange)">YouTube · Channel 01</div>
+          <div class="channel-name">VoxChain Main</div>
+          <div class="channel-desc">The origin link. Where the chain began — and where the mission is documented.</div>
+          <div class="channel-status" style="color: var(--orange)"><div class="status-dot pulse"></div><span>Live &amp; Growing</span></div>
+        </div>
+        <div class="channel-card" style="--accent-color: var(--magenta)">
+          <div class="channel-platform" style="color: var(--magenta)">YouTube · Channel 02</div>
+          <div class="channel-name">Link 02</div>
+          <div class="channel-desc">Funded by Link 01. The second node — launching when the chain is ready.</div>
+          <div class="channel-status" style="color: var(--muted)"><div class="status-dot" style="background: var(--muted)"></div><span>In Development</span></div>
+        </div>
+        <div class="channel-card" style="--accent-color: var(--cyan)">
+          <div class="channel-platform" style="color: var(--cyan)">Social · Expansion</div>
+          <div class="channel-name">Beyond YouTube</div>
+          <div class="channel-desc">TikTok. Instagram. X. The chain doesn't stop at one platform.</div>
+          <div class="channel-status" style="color: var(--muted)"><div class="status-dot" style="background: var(--muted)"></div><span>Coming Soon</span></div>
+        </div>
+        <div class="channel-card" style="--accent-color: var(--orange)">
+          <div class="channel-platform" style="color: var(--orange)">Affiliate · Revenue</div>
+          <div class="channel-name">VoxAffiliate</div>
+          <div class="channel-desc">A parallel revenue stream. Products we stand behind, deals that feed the chain.</div>
+          <div class="channel-status" style="color: var(--muted)"><div class="status-dot" style="background: var(--muted)"></div><span>Planned</span></div>
+        </div>
+        <div class="channel-card" style="--accent-color: var(--magenta)">
+          <div class="channel-platform" style="color: var(--magenta)">Brand · Own IP</div>
+          <div class="channel-name">VoxBrand</div>
+          <div class="channel-desc">The end goal — an independent brand born from the network. No middlemen.</div>
+          <div class="channel-status" style="color: var(--muted)"><div class="status-dot" style="background: var(--muted)"></div><span>Future Phase</span></div>
+        </div>
+        <div class="channel-card" style="--accent-color: var(--cyan)">
+          <div class="channel-platform" style="color: var(--cyan)">Network · Link N</div>
+          <div class="channel-name">∞ More</div>
+          <div class="channel-desc">The chain has no predetermined end. Every link makes the next one possible.</div>
+          <div class="channel-status" style="color: var(--cyan)"><div class="status-dot" style="background: var(--cyan)"></div><span>Infinite Chain</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel 5: Roadmap -->
+    <div class="panel" id="panel-roadmap">
+      <p class="panel-label roadmap-label" style="text-align:center; margin-bottom: 1.2rem;">The mission</p>
+      <h2 class="roadmap-headline">From one channel<br>to an <em>empire.</em></h2>
+      <div class="roadmap-track">
+        <div class="roadmap-phase">
+          <div class="phase-marker done-phase">✓</div>
+          <div class="phase-title">Foundation</div>
+          <div class="phase-desc">Launch the first channel. Establish the VoxChain identity. Begin building an audience.</div>
+          <span class="phase-tag">Complete</span>
+        </div>
+        <div class="roadmap-phase">
+          <div class="phase-marker active-phase">02</div>
+          <div class="phase-title">Monetize &amp; Reinvest</div>
+          <div class="phase-desc">Reach monetization. Every dollar earned goes back into the chain — not into pockets.</div>
+          <span class="phase-tag now">Now</span>
+        </div>
+        <div class="roadmap-phase">
+          <div class="phase-marker future-phase">03</div>
+          <div class="phase-title">Multi-Platform</div>
+          <div class="phase-desc">Expand to TikTok, Instagram, and X. Launch affiliate streams. The chain multiplies.</div>
+          <span class="phase-tag">Next</span>
+        </div>
+        <div class="roadmap-phase">
+          <div class="phase-marker future-phase">04</div>
+          <div class="phase-title">The VoxBrand</div>
+          <div class="phase-desc">Launch our own product line, community, and IP. Self-funded. Fully independent.</div>
+          <span class="phase-tag">Horizon</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel 6: Manifesto / CTA -->
+    <div class="panel" id="panel-manifesto">
+      <h2 class="manifesto-headline">Content that<br>pays for<br><span>its own future.</span></h2>
+      <p class="manifesto-sub">No investors. No sponsorships. The network feeds itself — one link at a time.</p>
+      <div class="cta-row">
+        <a class="btn-primary" href="https://youtube.com" target="_blank">Watch on YouTube</a>
+        <a class="btn-secondary" href="#" onclick="scrollToPanel(8)">Join the org</a>
+      </div>
+    </div>
+
+    <!-- Panel 7: Member Benefits -->
+    <div class="panel" id="panel-benefits">
+      <div>
+        <p class="panel-label" style="color: var(--magenta)">Why join</p>
+        <h2 class="benefits-headline">Build something<br>that <em>lasts.</em></h2>
+        <p class="benefits-sub">This isn't an internship. It's a stake in a growing machine — where your work compounds alongside the network.</p>
+        <div class="benefits-grid">
+          <div class="benefit-item">
+            <div class="benefit-icon" style="color: var(--orange)">REV</div>
+            <div class="benefit-title">Revenue Share</div>
+            <div class="benefit-desc">Contributors earn a cut of the channels they help build. Your effort has equity.</div>
+          </div>
+          <div class="benefit-item">
+            <div class="benefit-icon" style="color: var(--magenta)">SKL</div>
+            <div class="benefit-title">Real Skills, Real Work</div>
+            <div class="benefit-desc">No busy work. Edit, write, grow, and market content that actually reaches people.</div>
+          </div>
+          <div class="benefit-item">
+            <div class="benefit-icon" style="color: var(--cyan)">NET</div>
+            <div class="benefit-title">Network Access</div>
+            <div class="benefit-desc">Grow with a team that's building across YouTube, social, affiliate, and brand.</div>
+          </div>
+          <div class="benefit-item">
+            <div class="benefit-icon" style="color: var(--orange)">∞</div>
+            <div class="benefit-title">Long-Term Upside</div>
+            <div class="benefit-desc">Early members grow with the organization. The bigger VoxChain gets, the more you gain.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel 8: Open Roles -->
+    <div class="panel" id="panel-roles">
+      <div>
+        <p class="panel-label roles-label" style="text-align:right; margin-bottom: 1.5rem;">Open roles</p>
+        <h2 class="roles-headline">We need every<br>link in the <em>chain.</em></h2>
+        <div class="roles-list">
+          <div class="role-row"><span class="role-tag tag-open">Open</span><div class="role-name">Video Editor</div></div>
+          <div class="role-row"><span class="role-tag tag-open">Open</span><div class="role-name">Script Writer</div></div>
+          <div class="role-row"><span class="role-tag tag-open">Open</span><div class="role-name">Thumbnail Designer</div></div>
+          <div class="role-row"><span class="role-tag tag-open">Open</span><div class="role-name">Social Media Manager</div></div>
+          <div class="role-row"><span class="role-tag tag-open">Open</span><div class="role-name">SEO Strategist</div></div>
+          <div class="role-row"><span class="role-tag tag-soon">Soon</span><div class="role-name">Channel Manager</div></div>
+          <div class="role-row"><span class="role-tag tag-soon">Soon</span><div class="role-name">Brand Builder</div></div>
+          <div class="role-row"><span class="role-tag tag-soon">Soon</span><div class="role-name">Affiliate Marketer</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel 9: Apply -->
+    <div class="panel" id="panel-apply">
+      <p class="apply-eyebrow">Applications open</p>
+      <h2 class="apply-headline">JOIN THE<br>CHAIN</h2>
+      <p class="apply-sub">Every great network starts with the right people. Tell us who you are and what you bring.</p>
+      <div class="apply-form" id="apply-form">
+        <div class="apply-field">
+          <label>Your name</label>
+          <input type="text" placeholder="Full name" />
+        </div>
+        <div class="apply-field">
+          <label>Email</label>
+          <input type="email" placeholder="you@domain.com" />
+        </div>
+        <div class="apply-field">
+          <label>Role you're applying for</label>
+          <select>
+            <option value="">Select a role</option>
+            <option>Video Editor</option>
+            <option>Script Writer</option>
+            <option>Thumbnail Designer</option>
+            <option>Social Media Manager</option>
+            <option>SEO Strategist</option>
+            <option>Channel Manager</option>
+            <option>Brand Builder</option>
+            <option>Affiliate Marketer</option>
+            <option>Other — I'll explain</option>
+          </select>
+        </div>
+        <div class="apply-field">
+          <label>Link to your work</label>
+          <input type="url" placeholder="Portfolio, channel, or profile" />
+        </div>
+        <button class="btn-apply">Submit Application</button>
+        <p class="apply-note">We review every application personally. No bots, no templates.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+// ═══════════════════════════════════════════
+// CURSOR SYSTEM
+// ═══════════════════════════════════════════
+const cursor      = document.getElementById('cursor');
+const cursorRing  = document.getElementById('cursor-ring');
+const aura        = document.getElementById('cursor-aura');
+const stickyView  = document.getElementById('sticky-view');
+
+let mx = -100, my = -100, rx = -100, ry = -100;
+let burstActive = false, burstTimer = 0;
+const BURST_DURATION = 0.55;
+const BURST_FORCE = 14.0;
+const burstOrigin = new THREE.Vector3();
+
+// Cache proximity-reactive elements
+const cursorReactElements = document.querySelectorAll(
+  '.hero-title, .concept-headline, .chain-headline, .channels-headline, .roadmap-headline, ' +
+  '.manifesto-headline, .benefits-headline, .roles-headline, .apply-headline, ' +
+  '.btn-primary, .btn-secondary, .btn-apply, ' +
+  '.channel-card, .benefit-item, .role-row, .chain-step, .roadmap-phase, .apply-form'
+);
+
+let proxFrame = 0;
+const PROX_INTERVAL = 2;
+const PROX_THRESHOLD = 170;
+
+function checkCursorProximity() {
+  proxFrame++;
+  if (proxFrame % PROX_INTERVAL !== 0) return;
+  cursorReactElements.forEach(el => {
+    if (el.matches(':hover')) { el.classList.remove('cursor-near'); return; }
+    const rect = el.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = mx - cx, dy = my - cy;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    if (dist < PROX_THRESHOLD) {
+      el.classList.add('cursor-near');
+    } else {
+      el.classList.remove('cursor-near');
+    }
+  });
+}
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = mx + 'px';
+  cursor.style.top  = my + 'px';
+  // GPU-only aura via CSS custom property
+  aura.style.setProperty('--aura-x', mx + 'px');
+  aura.style.setProperty('--aura-y', my + 'px');
+  // 3D parallax tilt on sticky view
+  const tiltX = ((my / window.innerHeight) - 0.5) * 4.4;
+  const tiltY = ((mx / window.innerWidth)  - 0.5) * -4.4;
+  stickyView.style.transform = `rotateX(${tiltX}deg) rotateY(${tiltY}deg)`;
+});
+
+function animCursor() {
+  rx += (mx - rx) * 0.14;
+  ry += (my - ry) * 0.14;
+  cursorRing.style.left = rx + 'px';
+  cursorRing.style.top  = ry + 'px';
+  requestAnimationFrame(animCursor);
+}
+animCursor();
+
+document.querySelectorAll('a, button, .nav-link').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursorRing.style.width = '56px';
+    cursorRing.style.height = '56px';
+    cursorRing.style.borderColor = 'rgba(255,77,0,0.7)';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursorRing.style.width = '36px';
+    cursorRing.style.height = '36px';
+    cursorRing.style.borderColor = 'rgba(0,240,255,0.4)';
+  });
+});
+
+document.addEventListener('mousedown', () => {
+  burstActive = true;
+  burstTimer = BURST_DURATION;
+  cursorRing.classList.add('burst');
+  const mouseNDC = new THREE.Vector3(mouse.x, mouse.y, 0.5);
+  mouseNDC.unproject(camera);
+  const bdir = mouseNDC.sub(camera.position).normalize();
+  const bdist = -camera.position.z / bdir.z;
+  burstOrigin.copy(camera.position).addScaledVector(bdir, bdist);
+});
+
+document.addEventListener('mouseup', () => cursorRing.classList.remove('burst'));
+
+// ── Scroll to panel utility ──
+function scrollToPanel(panelIndex) {
+  const totalHeight = document.body.scrollHeight - window.innerHeight;
+  const fractions = [0.02, 0.13, 0.24, 0.35, 0.46, 0.57, 0.68, 0.79, 0.90];
+  window.scrollTo({ top: fractions[panelIndex - 1] * totalHeight, behavior: 'smooth' });
+}
+
+// ── THREE.JS SCENE ──
+const canvas = document.getElementById('bg-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x080808, 1);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 200);
+camera.position.set(0, 0, 22);
+
+const NODE_POSITIONS = [
+  new THREE.Vector3(-6, 2, -2), new THREE.Vector3(0, 4, 0),
+  new THREE.Vector3(7, 1, -3),  new THREE.Vector3(4, -3, 2),
+  new THREE.Vector3(-5, -4, 1), new THREE.Vector3(-2, 0, 4),
+  new THREE.Vector3(8, -2, -1), new THREE.Vector3(-8, 3, -4),
+];
+const NODE_COLORS = [0xFF4D00, 0xFF0080, 0x00F0FF, 0xFF4D00, 0xFF0080, 0x00F0FF, 0xFF4D00, 0xFF0080];
+
+const nodeGroup = new THREE.Group();
+const nodeMeshes = [], nodeGlows = [];
+
+NODE_POSITIONS.forEach((pos, i) => {
+  const mesh = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.28, 1),
+    new THREE.MeshBasicMaterial({ color: NODE_COLORS[i], transparent: true, opacity: 0.9 })
+  );
+  mesh.position.copy(pos);
+  nodeGroup.add(mesh);
+  nodeMeshes.push(mesh);
+
+  const glow = new THREE.Mesh(
+    new THREE.SphereGeometry(0.55, 12, 12),
+    new THREE.MeshBasicMaterial({ color: NODE_COLORS[i], transparent: true, opacity: 0.06, side: THREE.BackSide })
+  );
+  glow.position.copy(pos);
+  nodeGroup.add(glow);
+  nodeGlows.push(glow);
+});
+scene.add(nodeGroup);
+
+const CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,6],[6,3],[0,7],[7,5]];
+
+const tubeGroup = new THREE.Group();
+CONNECTIONS.forEach(([a, b]) => {
+  const mid = new THREE.Vector3().addVectors(NODE_POSITIONS[a], NODE_POSITIONS[b]).multiplyScalar(0.5);
+  mid.y += (Math.random() - 0.5) * 3;
+  mid.z += (Math.random() - 0.5) * 2;
+  const curve = new THREE.CatmullRomCurve3([NODE_POSITIONS[a], mid, NODE_POSITIONS[b]]);
+  tubeGroup.add(new THREE.Mesh(
+    new THREE.TubeGeometry(curve, 32, 0.018, 6, false),
+    new THREE.MeshBasicMaterial({ color: NODE_COLORS[a], transparent: true, opacity: 0.25 })
+  ));
+});
+scene.add(tubeGroup);
+
+// ── Particles along curves ──
+const PARTICLE_COUNT = 6000;
+const pPositions = new Float32Array(PARTICLE_COUNT * 3);
+const particleOffsets = new Float32Array(PARTICLE_COUNT);
+const pColors = new Float32Array(PARTICLE_COUNT * 3);
+const particleSpeeds = new Float32Array(PARTICLE_COUNT);
+const particleVel = new Float32Array(PARTICLE_COUNT * 3);
+
+const curves = CONNECTIONS.map(([a, b]) => {
+  const mid = new THREE.Vector3().addVectors(NODE_POSITIONS[a], NODE_POSITIONS[b]).multiplyScalar(0.5);
+  mid.y += (Math.random() - 0.5) * 3;
+  mid.z += (Math.random() - 0.5) * 2;
+  return new THREE.CatmullRomCurve3([NODE_POSITIONS[a], mid, NODE_POSITIONS[b]]);
+});
+
+const colorPalette = [[1.0,0.302,0.0],[1.0,0.0,0.502],[0.0,0.941,1.0]];
+const particleCurveIdx = new Int32Array(PARTICLE_COUNT);
+
+for (let i = 0; i < PARTICLE_COUNT; i++) {
+  particleOffsets[i] = Math.random();
+  particleSpeeds[i] = 0.12 + Math.random() * 0.2;
+  const ci = Math.floor(Math.random() * curves.length);
+  particleCurveIdx[i] = ci;
+  const col = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+  pColors[i*3] = col[0]; pColors[i*3+1] = col[1]; pColors[i*3+2] = col[2];
+  const p = curves[ci].getPoint(particleOffsets[i]);
+  pPositions[i*3] = p.x; pPositions[i*3+1] = p.y; pPositions[i*3+2] = p.z;
+}
+
+const particleGeo = new THREE.BufferGeometry();
+particleGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+particleGeo.setAttribute('color', new THREE.BufferAttribute(pColors, 3));
+const particleMat = new THREE.PointsMaterial({ size: 0.055, vertexColors: true, transparent: true, opacity: 0.85, sizeAttenuation: true, depthWrite: false, blending: THREE.AdditiveBlending });
+const particles = new THREE.Points(particleGeo, particleMat);
+scene.add(particles);
+
+// ── Stars ──
+const starCount = 3600;
+const starPos = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount; i++) {
+  starPos[i*3]   = (Math.random()-0.5)*160;
+  starPos[i*3+1] = (Math.random()-0.5)*100;
+  starPos[i*3+2] = (Math.random()-0.5)*100 - 15;
+}
+const starGeo = new THREE.BufferGeometry();
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+const starMat = new THREE.PointsMaterial({ size: 0.045, color: 0xffffff, transparent: true, opacity: 0.22, sizeAttenuation: true, blending: THREE.AdditiveBlending, depthWrite: false });
+const starField = new THREE.Points(starGeo, starMat);
+scene.add(starField);
+
+const brightCount = 180;
+const brightPos = new Float32Array(brightCount * 3);
+const brightCols = new Float32Array(brightCount * 3);
+const brightPalette = [[1,1,1],[1,0.9,0.7],[0.7,0.85,1],[1,0.5,0.2],[0,0.94,1]];
+for (let i = 0; i < brightCount; i++) {
+  brightPos[i*3]   = (Math.random()-0.5)*140;
+  brightPos[i*3+1] = (Math.random()-0.5)*90;
+  brightPos[i*3+2] = (Math.random()-0.5)*90 - 10;
+  const c = brightPalette[Math.floor(Math.random()*brightPalette.length)];
+  brightCols[i*3]=c[0]; brightCols[i*3+1]=c[1]; brightCols[i*3+2]=c[2];
+}
+const brightGeo = new THREE.BufferGeometry();
+brightGeo.setAttribute('position', new THREE.BufferAttribute(brightPos, 3));
+brightGeo.setAttribute('color', new THREE.BufferAttribute(brightCols, 3));
+const brightMat = new THREE.PointsMaterial({ size: 0.12, vertexColors: true, transparent: true, opacity: 0.55, sizeAttenuation: true, blending: THREE.AdditiveBlending, depthWrite: false });
+const brightStars = new THREE.Points(brightGeo, brightMat);
+scene.add(brightStars);
+
+// ── Ambient Floaters (from v2) ──
+const AMBIENT_COUNT = 1500;
+const ambientPos = new Float32Array(AMBIENT_COUNT * 3);
+const ambientVel = new Float32Array(AMBIENT_COUNT * 3);
+const ambientColors = new Float32Array(AMBIENT_COUNT * 3);
+const ambientPalette = [
+  [1.0,0.98,0.95],[0.85,0.92,1.0],[1.0,0.95,0.85],
+  [0.9,1.0,0.95],[1.0,0.88,0.78],[0.95,0.9,1.0]
+];
+for (let i = 0; i < AMBIENT_COUNT; i++) {
+  const r = 15 + Math.random() * 70;
+  const theta = Math.random() * Math.PI * 2;
+  const phi = Math.acos(2 * Math.random() - 1);
+  ambientPos[i*3]   = r * Math.sin(phi) * Math.cos(theta);
+  ambientPos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+  ambientPos[i*3+2] = r * Math.cos(phi) * 0.4;
+  ambientVel[i*3]   = (Math.random()-0.5)*0.015;
+  ambientVel[i*3+1] = (Math.random()-0.5)*0.015;
+  ambientVel[i*3+2] = (Math.random()-0.5)*0.008;
+  const c = ambientPalette[Math.floor(Math.random()*ambientPalette.length)];
+  ambientColors[i*3]=c[0]; ambientColors[i*3+1]=c[1]; ambientColors[i*3+2]=c[2];
+}
+const ambientGeo = new THREE.BufferGeometry();
+ambientGeo.setAttribute('position', new THREE.BufferAttribute(ambientPos, 3));
+ambientGeo.setAttribute('color', new THREE.BufferAttribute(ambientColors, 3));
+const ambientMat = new THREE.PointsMaterial({ size: 0.065, vertexColors: true, transparent: true, opacity: 0.55, sizeAttenuation: true, depthWrite: false, blending: THREE.AdditiveBlending });
+const ambientParticles = new THREE.Points(ambientGeo, ambientMat);
+scene.add(ambientParticles);
+
+// ── Planets ──
+const planetGroup = new THREE.Group();
+const PLANET_DEFS = [
+  { pos: [-28, 12, -40], radius: 3.2,  color: 0x3a1a6e, ring: true,  ringColor: 0x6633aa, tilt: 0.42 },
+  { pos: [ 32, -8, -55], radius: 2.0,  color: 0x1a3d5c, ring: false, tilt: 0 },
+  { pos: [-18,-18, -45], radius: 1.2,  color: 0x6b2a1a, ring: false, tilt: 0 },
+  { pos: [ 20, 20, -50], radius: 4.5,  color: 0x1c3a28, ring: true,  ringColor: 0x2a6644, tilt: 0.28 },
+  { pos: [-40, -5, -60], radius: 1.6,  color: 0x2a2a5c, ring: false, tilt: 0 },
+];
+PLANET_DEFS.forEach(def => {
+  const pg = new THREE.Group();
+  pg.position.set(...def.pos);
+  const col = new THREE.Color(def.color);
+  pg.add(new THREE.Mesh(new THREE.SphereGeometry(def.radius, 32, 24), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.82 })));
+  pg.add(new THREE.Mesh(new THREE.SphereGeometry(def.radius*1.18, 24, 24), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.07, side: THREE.BackSide })));
+  if (def.ring) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(def.radius*1.35, def.radius*2.2, 64), new THREE.MeshBasicMaterial({ color: def.ringColor, transparent: true, opacity: 0.28, side: THREE.DoubleSide }));
+    ring.rotation.x = Math.PI/2 - def.tilt;
+    pg.add(ring);
+    const inner = new THREE.Mesh(new THREE.RingGeometry(def.radius*1.28, def.radius*1.38, 64), new THREE.MeshBasicMaterial({ color: def.ringColor, transparent: true, opacity: 0.15, side: THREE.DoubleSide }));
+    inner.rotation.x = Math.PI/2 - def.tilt;
+    pg.add(inner);
+  }
+  pg.rotation.z = (Math.random()-0.5)*0.3;
+  planetGroup.add(pg);
+});
+scene.add(planetGroup);
+
+// ── Asteroids ──
+const asteroids = [];
+const asteroidGroup = new THREE.Group();
+for (let i = 0; i < 28; i++) {
+  const size = 0.06 + Math.random() * 0.22;
+  const geo = new THREE.IcosahedronGeometry(size, 0);
+  geo.scale(1, 0.6+Math.random()*0.5, 0.7+Math.random()*0.4);
+  const grey = 0.25 + Math.random()*0.3;
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(grey, grey*0.95, grey*0.9), transparent: true, opacity: 0.55+Math.random()*0.3 }));
+  const ox = (Math.random()-0.5)*90, oy = (Math.random()-0.5)*60, oz = (Math.random()-0.5)*60-8;
+  mesh.position.set(ox, oy, oz);
+  mesh.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, Math.random()*Math.PI);
+  asteroidGroup.add(mesh);
+  asteroids.push({ mesh, rotSpeed: new THREE.Vector3((Math.random()-0.5)*0.8,(Math.random()-0.5)*0.8,(Math.random()-0.5)*0.6), origin: new THREE.Vector3(ox,oy,oz) });
+}
+scene.add(asteroidGroup);
+
+// ── Shooting Stars ──
+const shootingStars = [];
+function spawnShootingStar() {
+  const sx = (Math.random()-0.5)*80, sy = 20+Math.random()*20, sz = -5-Math.random()*15;
+  const len = 4 + Math.random()*8;
+  const dir = new THREE.Vector3(0.6+Math.random()*0.8, -(0.4+Math.random()*0.6), 0).normalize();
+  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(sx,sy,sz), new THREE.Vector3(sx+dir.x*len,sy+dir.y*len,sz)]);
+  const cols = new Float32Array([1,1,1,0,0,0]);
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  const mat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const line = new THREE.Line(geo, mat);
+  scene.add(line);
+  shootingStars.push({ line, mat, pos: new THREE.Vector3(sx,sy,sz), dir, speed: 18+Math.random()*14, life: 0, maxLife: 0.8+Math.random()*0.5, len });
+}
+spawnShootingStar();
+setTimeout(spawnShootingStar, 600);
+
+// ── Cursor world position ──
+const cursorWorld = new THREE.Vector3();
+const cursorInfluenceRadius = 9.0;   // wider awareness radius
+const cursorStrength = 0.06;         // much gentler pull
+const springStrength = 1.8;          // return-to-curve spring
+
+// ── Camera path ──
+const camPath = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0,0,22), new THREE.Vector3(-3,1,14),
+  new THREE.Vector3(3,-1,8), new THREE.Vector3(0,2,4),
+  new THREE.Vector3(2,-1,10), new THREE.Vector3(-2,1,16),
+  new THREE.Vector3(0,0,20), new THREE.Vector3(1,-1,14),
+  new THREE.Vector3(0,0,18),
+]);
+
+// ── SCROLL STATE ──
+let scrollProgress = 0, targetScroll = 0;
+
+// ── GSAP PANEL TIMELINE ──
+const tl = gsap.timeline({
+  scrollTrigger: {
+    trigger: '#scroll-container',
+    start: 'top top', end: 'bottom bottom',
+    scrub: 1.4,
+    onUpdate: (self) => {
+      targetScroll = self.progress;
+      document.getElementById('progress-bar').style.width = (self.progress * 100) + '%';
+    }
+  }
+});
+
+tl.to('#panel-hero',       { opacity: 0, y: -40, duration: 0.07, ease: 'power2.in' }, 0.08)
+  .to('#panel-concept',    { opacity: 1, duration: 0.07, ease: 'power2.out' }, 0.10)
+  .to('#panel-concept',    { opacity: 0, y: -30, duration: 0.07, ease: 'power2.in' }, 0.21)
+  .to('#panel-chain',      { opacity: 1, duration: 0.06, ease: 'power2.out' }, 0.23)
+  .to('#panel-chain',      { opacity: 0, duration: 0.06, ease: 'power2.in' }, 0.34)
+  .to('#panel-channels',   { opacity: 1, duration: 0.06, ease: 'power2.out' }, 0.36)
+  .to('#panel-channels',   { opacity: 0, duration: 0.06, ease: 'power2.in' }, 0.46)
+  .to('#panel-roadmap',    { opacity: 1, duration: 0.06, ease: 'power2.out' }, 0.48)
+  .to('#panel-roadmap',    { opacity: 0, duration: 0.06, ease: 'power2.in' }, 0.58)
+  .to('#panel-manifesto',  { opacity: 1, duration: 0.06, ease: 'power2.out' }, 0.60)
+  .to('#panel-manifesto',  { opacity: 0, duration: 0.06, ease: 'power2.in' }, 0.70)
+  .to('#panel-benefits',   { opacity: 1, duration: 0.06, ease: 'power2.out' }, 0.72)
+  .to('#panel-benefits',   { opacity: 0, duration: 0.06, ease: 'power2.in' }, 0.80)
+  .to('#panel-roles',      { opacity: 1, duration: 0.06, ease: 'power2.out' }, 0.82)
+  .to('#panel-roles',      { opacity: 0, duration: 0.05, ease: 'power2.in' }, 0.90)
+  .to('#panel-apply',      { opacity: 1, duration: 0.07, ease: 'power2.out' }, 0.92);
+
+gsap.set('#panel-hero', { opacity: 1 });
+
+// ── Stagger triggers ──
+const chainSteps = document.querySelectorAll('.chain-step');
+ScrollTrigger.create({
+  trigger: '#scroll-container', start: '22% top', end: '34% top',
+  onEnter: () => gsap.to(chainSteps, { opacity: 1, x: 0, duration: 0.5, stagger: 0.12, ease: 'power3.out' }),
+  onLeaveBack: () => gsap.set(chainSteps, { opacity: 0, x: 30 })
+});
+ScrollTrigger.create({
+  trigger: '#scroll-container', start: '35% top', end: '46% top',
+  onEnter: () => gsap.to('.channel-card', { opacity: 1, y: 0, duration: 0.45, stagger: 0.08, ease: 'power3.out' }),
+  onLeaveBack: () => gsap.set('.channel-card', { opacity: 0, y: 20 })
+});
+ScrollTrigger.create({
+  trigger: '#scroll-container', start: '47% top', end: '58% top',
+  onEnter: () => gsap.to('.roadmap-phase', { opacity: 1, y: 0, duration: 0.5, stagger: 0.1, ease: 'power3.out' }),
+  onLeaveBack: () => gsap.set('.roadmap-phase', { opacity: 0, y: 24 })
+});
+ScrollTrigger.create({
+  trigger: '#scroll-container', start: '71% top', end: '80% top',
+  onEnter: () => gsap.to('.benefit-item', { opacity: 1, x: 0, duration: 0.45, stagger: 0.09, ease: 'power3.out' }),
+  onLeaveBack: () => gsap.set('.benefit-item', { opacity: 0, x: -16 })
+});
+ScrollTrigger.create({
+  trigger: '#scroll-container', start: '81% top', end: '90% top',
+  onEnter: () => gsap.to('.role-row', { opacity: 1, x: 0, duration: 0.45, stagger: 0.07, ease: 'power3.out' }),
+  onLeaveBack: () => gsap.set('.role-row', { opacity: 0, x: 24 })
+});
+ScrollTrigger.create({
+  trigger: '#scroll-container', start: '91% top',
+  onEnter: () => gsap.to('#apply-form', { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }),
+  onLeaveBack: () => gsap.set('#apply-form', { opacity: 0, y: 24 })
+});
+
+// ── Raycasting ──
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2(-10, -10);
+document.addEventListener('mousemove', e => {
+  mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+});
+
+// ── ANIMATION LOOP ──
+let time = 0, lastTime = 0, shootingStarTimer = 0;
+const SHOOTING_INTERVAL = 3.5;
+
+function animate(ts) {
+  requestAnimationFrame(animate);
+  const delta = Math.min((ts - lastTime) / 1000, 0.05);
+  lastTime = ts;
+  time += delta;
+
+  scrollProgress += (targetScroll - scrollProgress) * 0.06;
+
+  // Burst decay
+  if (burstActive) { burstTimer -= delta; if (burstTimer <= 0) burstActive = false; }
+
+  // Cursor proximity check (throttled)
+  checkCursorProximity();
+
+  // Camera
+  const camPos = camPath.getPoint(Math.min(scrollProgress, 1));
+  camera.position.lerp(camPos, 0.04);
+  camera.position.x += (mouse.x * 1.8 - camera.position.x) * 0.015;
+  camera.position.y += (mouse.y * 1.0 - camera.position.y) * 0.015;
+  camera.lookAt(0, 0, 0);
+
+  // Network rotation
+  nodeGroup.rotation.y = time * 0.04 + scrollProgress * 1.2;
+  tubeGroup.rotation.y = time * 0.04 + scrollProgress * 1.2;
+  particles.rotation.y = time * 0.04 + scrollProgress * 1.2;
+  nodeGroup.rotation.x = Math.sin(time * 0.025) * 0.12;
+  tubeGroup.rotation.x = Math.sin(time * 0.025) * 0.12;
+  particles.rotation.x = Math.sin(time * 0.025) * 0.12;
+
+  // Cursor world position
+  const mNDC = new THREE.Vector3(mouse.x, mouse.y, 0.5);
+  mNDC.unproject(camera);
+  const mdir = mNDC.sub(camera.position).normalize();
+  const mdist = -camera.position.z / mdir.z;
+  cursorWorld.copy(camera.position).addScaledVector(mdir, mdist);
+
+  // Curve particles: gravity + swirl + burst
+  const posAttr = particleGeo.attributes.position;
+  const rotY = nodeGroup.rotation.y, rotX = nodeGroup.rotation.x;
+  const cosY = Math.cos(-rotY), sinY = Math.sin(-rotY);
+  const cosX = Math.cos(-rotX), sinX = Math.sin(-rotX);
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    particleOffsets[i] = (particleOffsets[i] + delta * particleSpeeds[i] * 0.12) % 1.0;
+    const p = curves[particleCurveIdx[i]].getPoint(particleOffsets[i]);
+    let wx = p.x * cosY - p.z * sinY;
+    let wz = p.x * sinY + p.z * cosY;
+    let wy = p.y * cosX - wz * sinX;
+    wz = p.y * sinX + wz * cosX;
+
+    const dx = cursorWorld.x - wx, dy = cursorWorld.y - wy, dz = cursorWorld.z - wz;
+    const d2 = dx*dx + dy*dy + dz*dz;
+    if (d2 < cursorInfluenceRadius * cursorInfluenceRadius && d2 > 0.01) {
+      const d = Math.sqrt(d2);
+      const falloff = 1 - d / cursorInfluenceRadius;
+      const force = cursorStrength * falloff * falloff / d; // falloff² = softer at edges
+      particleVel[i*3]   += dx * force * delta;
+      particleVel[i*3+1] += dy * force * delta;
+      particleVel[i*3+2] += dz * force * delta;
+    }
+    // Spring return — pull back toward natural curve position
+    const ox = particleVel[i*3], oy = particleVel[i*3+1], oz = particleVel[i*3+2];
+    particleVel[i*3]   -= ox * springStrength * delta;
+    particleVel[i*3+1] -= oy * springStrength * delta;
+    particleVel[i*3+2] -= oz * springStrength * delta;
+    // Click burst — outward explosion
+    if (burstActive && burstTimer > 0) {
+      const bdx = wx - burstOrigin.x, bdy = wy - burstOrigin.y, bdz = wz - burstOrigin.z;
+      const bd2 = bdx*bdx + bdy*bdy + bdz*bdz;
+      const bd = Math.sqrt(bd2);
+      if (bd < 10 && bd > 0.01) {
+        const bForce = (burstTimer / BURST_DURATION) * BURST_FORCE * (1 - bd/10);
+        particleVel[i*3]   += (bdx/bd) * bForce * delta;
+        particleVel[i*3+1] += (bdy/bd) * bForce * delta;
+        particleVel[i*3+2] += (bdz/bd) * bForce * delta;
+      }
+    }
+    particleVel[i*3]   *= 0.94;
+    particleVel[i*3+1] *= 0.94;
+    particleVel[i*3+2] *= 0.94;
+    posAttr.setXYZ(i, p.x + particleVel[i*3], p.y + particleVel[i*3+1], p.z + particleVel[i*3+2]);
+  }
+  posAttr.needsUpdate = true;
+
+  // Ambient floaters: drift + cursor attraction + burst
+  const aPosAttr = ambientGeo.attributes.position;
+  for (let i = 0; i < AMBIENT_COUNT; i++) {
+    let x = aPosAttr.getX(i), y = aPosAttr.getY(i), z = aPosAttr.getZ(i);
+    x += ambientVel[i*3]; y += ambientVel[i*3+1]; z += ambientVel[i*3+2];
+
+    const adx = cursorWorld.x - x, ady = cursorWorld.y - y, adz = cursorWorld.z - z;
+    const ad2 = adx*adx + ady*ady + adz*adz;
+    if (ad2 < 784 && ad2 > 0.1) { // 28*28
+      const ad = Math.sqrt(ad2);
+      const pull = 2.2 * (1 - ad / 28) * delta;
+      ambientVel[i*3]   += (adx/ad) * pull;
+      ambientVel[i*3+1] += (ady/ad) * pull;
+      ambientVel[i*3+2] += (adz/ad) * pull;
+    }
+    if (burstActive && burstTimer > 0) {
+      const bdx = x - burstOrigin.x, bdy = y - burstOrigin.y, bdz = z - burstOrigin.z;
+      const bd2 = bdx*bdx + bdy*bdy + bdz*bdz;
+      const bd = Math.sqrt(bd2);
+      if (bd < 14 && bd > 0.01) {
+        const bForce = (burstTimer/BURST_DURATION) * BURST_FORCE * 0.7 * (1 - bd/14);
+        ambientVel[i*3]   += (bdx/bd) * bForce * delta;
+        ambientVel[i*3+1] += (bdy/bd) * bForce * delta;
+        ambientVel[i*3+2] += (bdz/bd) * bForce * delta;
+      }
+    }
+    ambientVel[i*3] *= 0.992; ambientVel[i*3+1] *= 0.992; ambientVel[i*3+2] *= 0.992;
+    const bound = 55;
+    if (x > bound) x -= bound*2; if (x < -bound) x += bound*2;
+    if (y > bound) y -= bound*2; if (y < -bound) y += bound*2;
+    if (z > bound*0.6) z -= bound*1.2; if (z < -bound*0.6) z += bound*1.2;
+    aPosAttr.setXYZ(i, x, y, z);
+  }
+  aPosAttr.needsUpdate = true;
+  ambientMat.opacity = 0.5 + Math.sin(time*0.6)*0.1 + Math.cos(time*0.9)*0.06;
+
+  // Node pulse + raycasting
+  nodeMeshes.forEach((m, i) => {
+    const pulse = 1 + Math.sin(time * 1.2 + i * 0.9) * 0.06;
+    m.scale.setScalar(pulse);
+    nodeGlows[i].scale.setScalar(1 + Math.sin(time * 1.0 + i) * 0.15);
+  });
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(nodeMeshes);
+  nodeMeshes.forEach((m, i) => {
+    const isHit = hits.length > 0 && hits[0].object === m;
+    m.material.opacity += ((isHit ? 1.0 : 0.9) - m.material.opacity) * 0.1;
+    const pulse = 1 + Math.sin(time * 1.2 + i * 0.9) * 0.06;
+    m.scale.lerp(new THREE.Vector3(isHit?1.6:1.0, isHit?1.6:1.0, isHit?1.6:1.0).multiplyScalar(pulse), 0.1);
+    nodeGlows[i].material.opacity += ((isHit ? 0.18 : 0.06) - nodeGlows[i].material.opacity) * 0.1;
+  });
+
+  // Stars
+  starMat.opacity = 0.16 + Math.sin(time*0.7)*0.04 + Math.sin(time*1.3)*0.02;
+  brightMat.opacity = 0.45 + Math.sin(time*0.5+1.2)*0.1;
+  starField.rotation.y = time * 0.003;
+  brightStars.rotation.y = time * 0.002;
+
+  // Planets
+  planetGroup.children.forEach((pg, i) => {
+    pg.rotation.y += delta * (0.012 + i * 0.004);
+    pg.position.y = PLANET_DEFS[i].pos[1] + Math.sin(time*0.08 + i*1.3) * 0.4;
+    pg.position.x = PLANET_DEFS[i].pos[0] + Math.sin(time*0.05 + i*2.1) * 0.3;
+  });
+
+  // Asteroids
+  asteroids.forEach((a, i) => {
+    a.mesh.rotation.x += a.rotSpeed.x * delta;
+    a.mesh.rotation.y += a.rotSpeed.y * delta;
+    a.mesh.rotation.z += a.rotSpeed.z * delta;
+    const t2 = time * 0.12 + i * 0.7;
+    a.mesh.position.x = a.origin.x + Math.sin(t2) * 3.5;
+    a.mesh.position.y = a.origin.y + Math.cos(t2*0.7) * 2.0;
+    const cdx = a.mesh.position.x - cursorWorld.x, cdy = a.mesh.position.y - cursorWorld.y;
+    const cd2 = cdx*cdx + cdy*cdy;
+    if (cd2 < 25 && cd2 > 0.1) {
+      const cf = 1.8 / Math.sqrt(cd2);
+      a.mesh.position.x += cdx * cf * delta;
+      a.mesh.position.y += cdy * cf * delta;
+    }
+  });
+
+  // Shooting stars
+  shootingStarTimer += delta;
+  if (shootingStarTimer > SHOOTING_INTERVAL && shootingStars.length < 5) { spawnShootingStar(); shootingStarTimer = 0; }
+  for (let i = shootingStars.length - 1; i >= 0; i--) {
+    const s = shootingStars[i];
+    s.life += delta;
+    const progress = s.life / s.maxLife;
+    s.pos.addScaledVector(s.dir, s.speed * delta);
+    const pa = s.line.geometry.attributes.position;
+    pa.setXYZ(0, s.pos.x, s.pos.y, s.pos.z);
+    pa.setXYZ(1, s.pos.x - s.dir.x*s.len, s.pos.y - s.dir.y*s.len, s.pos.z);
+    pa.needsUpdate = true;
+    s.mat.opacity = progress < 0.2 ? progress/0.2*0.95 : (1-(progress-0.2)/0.8)*0.95;
+    if (s.life >= s.maxLife) { scene.remove(s.line); s.line.geometry.dispose(); s.mat.dispose(); shootingStars.splice(i,1); shootingStarTimer=0; }
+  }
+
+  // Dynamic BG color shift
+  const t = scrollProgress;
+  let r, g, b;
+  if (t < 0.33) {
+    const f = t/0.33; r = 0.03+f*0.05; g = 0.03; b = 0.03+f*0.02;
+  } else if (t < 0.66) {
+    const f = (t-0.33)/0.33; r = 0.08+f*0.02; g = 0.03; b = 0.05+f*0.04;
+  } else {
+    const f = (t-0.66)/0.34; r = 0.10-f*0.07; g = 0.03+f*0.04; b = 0.09+f*0.04;
+  }
+  renderer.setClearColor(new THREE.Color(r, g, b), 1);
+  renderer.render(scene, camera);
+}
+animate(0);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+window.addEventListener('scroll', () => {
+  const max = document.body.scrollHeight - window.innerHeight;
+  document.getElementById('progress-bar').style.width = ((window.scrollY / max) * 100) + '%';
+});
+</script>
+</body>
+</html>
